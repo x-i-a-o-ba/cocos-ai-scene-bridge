@@ -1,6 +1,6 @@
 {
   "package_version": 2,
-  "version": "2.3.0",
+  "version": "2.4.0",
   "name": "ai-scene-bridge",
   "title": "AI 场景桥",
   "description": "随工程启动，支持命令行与 MCP。在工具菜单打开面板，查看场景、连接和操作记录。",

@@ -1,7 +1,7 @@
 'use strict';
 // MCP stdio：一行一条 JSON-RPC。每次调用重新读取本工程的端口，编辑器重开无需更新配置。
 const readline = require('readline');
-const { scene } = require('./Scene.cjs');
+const { scene, code } = require('./Scene.cjs');
 const { version } = require('./package.json');
 
 const str = { type: 'string', minLength: 1 };
@@ -22,7 +22,7 @@ tool('cocos_find', '按节点或组件搜索。component 精确匹配时 fields 
 tool('cocos_diff', 'find 带 track 后传 since 查变化，未变复用，more 续页。', schema({ since: str }, ['since']), 'diff');
 tool('cocos_context', '先核对工程、场景、未保存状态、根节点及试玩入口。普通工程可忽略试玩专用节点提示。', schema({}), 'context');
 tool('cocos_code', '本地查 TS。component 传类名或 assets 路径，默认公开接口，field 只读该成员。all 含私有，deps 查导入关系，search 时 component 传关键词。offset 接 next。',
-    schema({ component: str, field: str, mode, offset: page, limit: page }, ['component']), args => require('./Code.cjs').code(args));
+    schema({ component: str, field: str, mode, offset: page, limit: page }, ['component']), code);
 tool('cocos_selection', '获取编辑器当前选中节点的路径、UUID 和组件。', schema({}), 'selection');
 tool('cocos_tree', '查看节点树，path 留空表示场景根。', schema({ path: str, depth: { type: 'integer', minimum: 0, maximum: 12 } }), 'tree');
 tool('cocos_node', '读取节点及组件参数，field 可写为 组件名.属性。', schema({ path: str, field: str }, ['path']), 'node');

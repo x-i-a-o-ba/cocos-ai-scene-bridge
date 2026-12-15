@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const path = require('path');
 const { version, name } = require('./package.json');
 const { snippets, createCodexConfig } = require('./Connect.cjs');
+const { createUsage } = require('./Usage.cjs');
 
 const reads = new Set(['status', 'doctor', 'context', 'selection', 'find', 'diff', 'tree', 'node', 'components', 'refs', 'preview-url']);
 const sceneChanges = new Set(['create', 'remove', 'move', 'add-component', 'remove-component', 'set', 'batch']);
@@ -14,7 +15,7 @@ function createService(ops, recordWrite) {
     let server, info, modeFile, infoFile, heartbeat;
     let readOnly = false, fault = '', busy = 0;
     let queue = Promise.resolve();
-    const history = [];
+    const usage = createUsage();
 
     function details() {
         return { version, online: !!server?.listening && !fault, port: info?.port, readOnly, fault, busy };
@@ -51,8 +52,10 @@ function createService(ops, recordWrite) {
         const instance = http.createServer((req, res) => {
             const reply = (status, body) => {
                 if (res.destroyed || res.writableEnded) return;
+                const payload = JSON.stringify(body);
                 res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
-                res.end(JSON.stringify(body));
+                res.end(payload);
+                return payload;
             };
             const error = (message, status = 400) => reply(status, { ok: false, error: message });
             if (instance !== server || req.method !== 'POST' || req.url !== '/' || req.headers['x-ai-bridge-token'] !== token) {
@@ -71,6 +74,8 @@ function createService(ops, recordWrite) {
                 try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
                 catch { return error('请求不是 JSON'); }
                 const op = body?.op, args = body?.args ?? {};
+                // code 在 CLI/MCP 进程执行，仅接收计数，不传脚本正文。
+                if (op === 'code-usage') return usage.code(args) ? reply(200, { ok: true }) : error('无效统计');
                 if (typeof op !== 'string' || !Object.prototype.hasOwnProperty.call(ops, op)) return error('未知操作');
                 if (typeof args !== 'object' || Array.isArray(args)) return error('参数需要是对象');
                 const write = !reads.has(op) && !(op === 'batch' && args.dryRun === true);
@@ -79,7 +84,7 @@ function createService(ops, recordWrite) {
                 busy++;
                 queue = queue.then(async () => {
                     const started = Date.now();
-                    let ok = false;
+                    let ok = false, output = '';
                     try {
                         if (instance !== server || res.destroyed) throw new Error('场景桥已断开');
                         if (blocked || (readOnly && write)) throw new Error('场景桥处于只读模式，请在工具 → AI 场景桥中允许写入');
@@ -90,13 +95,18 @@ function createService(ops, recordWrite) {
                             try { await Editor.Message.request('scene', 'snapshot'); }
                             catch (e) { throw new Error('改动已执行，编辑器快照失败，请核对后再保存：' + e.message); }
                         }
-                        reply(200, { ok: true, result });
+                        // 复用已序列化的结果，不计入仅供桥内部使用的响应外壳。
+                        const payload = reply(200, { ok: true, result });
+                        output = payload?.slice('{"ok":true,"result":'.length, -1) || '';
                         ok = true;
-                    } catch (e) { error(e.message || String(e), 200); }
+                    } catch (e) {
+                        output = e.message || String(e);
+                        error(output, 200);
+                    }
                     finally {
                         busy--;
-                        history.unshift({ op, ok, write, time: started, ms: Date.now() - started });
-                        if (history.length > 12) history.pop();
+                        if (instance === server) usage.record({ op, ok, write, time: started, ms: Date.now() - started },
+                            JSON.stringify({ op, args }), output);
                     }
                 });
             });
@@ -110,7 +120,7 @@ function createService(ops, recordWrite) {
         });
         instance.listen(0, '127.0.0.1', () => {
             if (server !== instance) return instance.close();
-            info = { port: instance.address().port, token, pid: process.pid, project: Editor.Project.path, version };
+            info = { port: instance.address().port, token, pid: process.pid, project: Editor.Project.path, version, codeUsage: true };
             publish(true);
             console.log('[AI场景桥] 已启动 127.0.0.1:' + info.port);
         });
@@ -134,12 +144,12 @@ function createService(ops, recordWrite) {
         server = null;
         try { if (info && published()?.token === info.token) fs.unlinkSync(infoFile); } catch { /* 已被清理 */ }
         info = null;
-        history.length = 0;
+        usage.close();
     }
 
     async function snapshot(full = false) {
         publish();
-        const state = { ...details(), project: Editor.Project.path, history: history.slice() };
+        const state = { ...details(), project: Editor.Project.path, ...usage.snapshot() };
         try {
             const scene = await ops.status();
             Object.assign(state, scene);
@@ -156,6 +166,10 @@ function createService(ops, recordWrite) {
         open() { return Editor.Panel.open(name); },
         snapshot,
         control(action) {
+            if (action === 'reset-usage') {
+                usage.reset();
+                return '已清零本次统计和最近操作';
+            }
             if (action === 'repair') {
                 if (busy) throw new Error('正在执行操作，请稍后重试');
                 if (!server?.listening) { unload(); load(); }

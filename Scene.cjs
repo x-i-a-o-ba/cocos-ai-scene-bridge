@@ -83,7 +83,7 @@ function readCode(positional, flags) {
         [search, member, offset, limit].includes(true) || [deps, all].some(arg => arg !== undefined && arg !== true)) {
         throw new Error('用法：code <类名或路径> [--all | --member 名称 | --deps] 或 code --search 关键词');
     }
-    return require('./Code.cjs').code({
+    return code({
         component: search ?? positional[0], field: member,
         mode: search !== undefined ? 'search' : deps ? 'deps' : all ? 'all' : 'api',
         offset: offset === undefined ? undefined : Number(offset), limit: limit === undefined ? undefined : Number(limit),
@@ -147,7 +147,7 @@ function buildRequest(command, p, flags) {
     }
 }
 
-function send(info, body) {
+function send(info, body, timeout = 60000) {
     return new Promise((resolve, reject) => {
         const data = Buffer.from(JSON.stringify(body), 'utf8');
         const req = http.request({ host: '127.0.0.1', port: info.port, method: 'POST', path: '/',
@@ -157,12 +157,12 @@ function send(info, body) {
             res.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch (e) { reject(e); } });
         });
         req.on('error', reject);
-        req.setTimeout(60000, () => req.destroy(new Error('场景桥 60 秒无响应')));
+        req.setTimeout(timeout, () => req.destroy(new Error('场景桥请求超时')));
         req.end(data);
     });
 }
 
-async function scene(op, args = {}) {
+function connection() {
     if (!fs.existsSync(infoFile)) {
         throw new Error('找不到 temp/ai-scene-bridge.json：请用 Creator 3.8.8 打开本工程，并在“扩展管理器”中启用 ai-scene-bridge。');
     }
@@ -171,6 +171,34 @@ async function scene(op, args = {}) {
     catch { throw new Error('连接文件无效。请打开「工具 → AI 场景桥」并点击修复连接。'); }
     if (!Number.isInteger(info?.port) || !info.token || !info.project) throw new Error('场景桥连接信息不完整，请在插件窗口修复连接');
     if (path.resolve(info.project || '') !== root) throw new Error(`场景桥属于另一个工程：${info.project}`);
+    return info;
+}
+
+// 本地查询在离线时也可用。仅向本工程在线的新版面板上报数字，失败不影响查询。
+async function code(args) {
+    const start = Date.now();
+    let result, failure;
+    try {
+        result = require('./Code.cjs').code(args);
+        return result;
+    } catch (error) {
+        failure = error;
+        throw error;
+    } finally {
+        try {
+            const info = connection();
+            if (info.codeUsage === true) {
+                const ms = Date.now() - start;
+                const tokens = require('./TokenCounter.cjs').measure(JSON.stringify({ op: 'code', args }),
+                    failure ? failure.message : JSON.stringify(result));
+                await send(info, { op: 'code-usage', args: { ok: !failure, ms, tokens } }, 300);
+            }
+        } catch { /* 可离线查询 */ }
+    }
+}
+
+async function scene(op, args = {}) {
+    const info = connection();
     let response;
     try { response = await send(info, { op, args }); }
     catch (error) {
@@ -187,10 +215,10 @@ async function main() {
     if (command === 'mcp-config') return console.log(require('./Connect.cjs').snippets(root).json);
     const { positional, flags } = parseArgs(rest);
     const pretty = flags.pretty || (process.stdout.isTTY && !flags.compact);
-    if (command === 'code') return console.log(JSON.stringify(readCode(positional, flags), null, pretty ? 2 : 0));
+    if (command === 'code') return console.log(JSON.stringify(await readCode(positional, flags), null, pretty ? 2 : 0));
     const body = buildRequest(command, positional, flags);
     console.log(JSON.stringify(await scene(body.op, body.args), null, pretty ? 2 : 0));
 }
 
-module.exports = { scene, main };
+module.exports = { scene, code, main };
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });

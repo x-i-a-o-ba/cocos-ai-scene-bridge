@@ -15,23 +15,44 @@ function mount(root) {
         get('notice').classList.toggle('error', error);
         notice = setTimeout(() => set('notice', ''), error ? 8500 : 4000);
     }
-    function log(entries) {
+    const number = value => value.toLocaleString('en-US');
+    let lastLog;
+    function log(entries, usage, busy) {
+        set('activity', busy ? '执行中 ' + busy : usage ? '本次会话 · ' + usage.calls + ' 次' : '本次会话');
+        const key = JSON.stringify([entries, usage]);
+        if (lastLog === key) return;
+        lastLog = key;
+        set('totalTokens', usage ? number(usage.request + usage.response) : '—');
+        set('requestTokens', usage ? number(usage.request) : '—');
+        set('responseTokens', usage ? number(usage.response) : '—');
+        set('usageNote', !usage ? '请重载扩展以启用 Token 统计' :
+            [usage.pending && usage.pending + ' 次统计中', usage.missing && usage.missing + ' 次未计入'].filter(Boolean).join(' · '));
         const list = get('history');
         list.replaceChildren();
         if (!entries.length) {
             list.textContent = '等待首次调用。用 AI 或命令行读取场景后，记录会出现在这里。';
             return;
         }
-        for (const item of entries) {
+        function append(values, className, title = '') {
             const row = document.createElement('div');
-            const time = new Date(item.time).toTimeString().slice(0, 8);
-            row.className = 'entry' + (item.ok ? '' : ' error');
-            for (const text of [time, item.op, item.write ? '写入' : '查询', item.ok ? item.ms + ' ms' : '失败']) {
+            row.className = 'entry ' + className;
+            row.title = title;
+            for (const text of values) {
                 const field = document.createElement('span');
                 field.textContent = text;
                 row.appendChild(field);
             }
             list.appendChild(row);
+        }
+        append(['时间', '操作', '耗时', '请求', '返回', '合计'], 'columns');
+        for (const item of entries) {
+            const time = new Date(item.time).toTimeString().slice(0, 8);
+            const t = item.tokens;
+            const empty = t === undefined && usage ? '…' : '—';
+            const counts = t ? [t.request, t.response, t.request + t.response].map(number) : Array(3).fill(empty);
+            const label = item.op + ' · ' + (item.write ? '写入' : '查询');
+            append([time, label, item.ok ? item.ms + ' ms' : '失败', ...counts], item.ok ? '' : 'error',
+                label + ' · ' + item.ms + ' ms' + (t ? ' · 请求 ' + counts[0] + ' + 返回 ' + counts[1] + ' = ' + counts[2] + ' tokens' : ''));
         }
     }
     async function update(full = false) {
@@ -64,8 +85,7 @@ function mount(root) {
             set('mode', mode ? '只读' : '可读写');
             set('toggle', mode ? '允许写入' : '切为只读');
             get('toggle').disabled = false;
-            set('activity', s.busy ? '执行中 ' + s.busy : '本次会话');
-            log(s.history);
+            log(s.history, s.usage, s.busy);
         } catch (error) {
             if (disposed) return;
             set('warning', error.message || String(error));

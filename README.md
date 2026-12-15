@@ -23,6 +23,14 @@ node extensions/ai-scene-bridge/Scene.cjs help
 
 > 若 `dirty` 为 `true` 或无法确认，先保留现场，核对未保存修改的来源。不要自动保存、丢弃或切换场景。
 
+## 每次操作用了多少 Token
+
+从 **工具 → AI 场景桥 → 最近操作** 查看。每行显示一次调用的耗时、请求、返回和合计，悬停可看完整操作名。上方累计从本次扩展启动或上次「清零」开始，包含已滚出最近 12 条记录的调用。关闭面板不会清零，重载扩展会清零。
+
+- 统计范围是本工程桥接服务收到的 CLI 和 MCP 操作，以及在线时上报的 `code` 查询。失败时计入错误文本。面板轮询、MCP 握手、离线查询和未抵达服务的请求不计入。
+- 使用内置 `o200k_base` 词表在本机估算。请求按桥的操作名和参数 JSON 计算，返回按紧凑 JSON 或错误文本计算。超长连续片段分块处理。只保留计数和操作元数据，源码查询仅上报数字及成功状态。
+- 这里显示的是工具传递的文本量。模型、缓存、完整对话上下文、推理、工具定义和客户端包装都会影响实际用量，计费以 AI 客户端或服务商为准。统计中的操作显示 `…`，超过统计容量或分词失败显示 `—` 并提示未计入次数。
+
 ## 接入 AI
 
 ### 能运行终端的 AI
@@ -161,7 +169,9 @@ $plan | ConvertTo-Json -Depth 5 -Compress | node $bridge batch
 
 ## 开发与维护
 
-维护源码时，在**新工程根目录**克隆到尚不存在的插件目录。访问私有仓库需要相应的 GitHub 权限。已有安装目录时先保留本地修改，无需将 ZIP 安装和 Git 克隆叠加使用。
+仓库公开提供克隆和下载。只有维护者可以直接推送到本仓库。其他人可以在自己的副本中修改，或通过 Pull Request 提议变更。
+
+在**新工程根目录**克隆到尚不存在的插件目录。已有安装目录时先保留本地修改，无需将 ZIP 安装和 Git 克隆叠加使用。
 
 ```sh
 git clone https://github.com/x-i-a-o-ba/cocos-ai-scene-bridge.git extensions/ai-scene-bridge
@@ -181,6 +191,7 @@ git -C extensions/ai-scene-bridge pull --ff-only
 | Creator 场景操作、批量写入、本机服务 | [main.js](main.js)、[Service.cjs](Service.cjs) |
 | 节点查找、增量比较、资源引用 | [Find.cjs](Find.cjs)、[Changes.cjs](Changes.cjs)、[AssetReferences.cjs](AssetReferences.cjs) |
 | CLI、MCP、接入配置 | [Scene.cjs](Scene.cjs)、[Mcp.cjs](Mcp.cjs)、[Connect.cjs](Connect.cjs) |
+| Token 统计、离线词表与许可 | [Usage.cjs](Usage.cjs)、[TokenCounter.cjs](TokenCounter.cjs)、[O200k.gz](O200k.gz)、[Tiktoken.LICENSE](Tiktoken.LICENSE) |
 | 脚本索引、TypeScript 加载 | [Code.cjs](Code.cjs)、[Compiler.cjs](Compiler.cjs) |
 | 面板、菜单与版本 | [Panel.html](Panel.html)、[Panel.css](Panel.css)、[Panel.js](Panel.js)、[package.json](package.json) |
 

@@ -34,10 +34,24 @@ summary{cursor:pointer;color:#bed0df;font-size:12px}
 h3{font-size:13px;margin:16px 0 8px;letter-spacing:.5px}
 p{margin:0 0 10px;line-height:1.65}
 details p{margin-top:9px}
-#history{max-height:168px;overflow:auto;line-height:1.7}
-.entry{display:grid;grid-template-columns:70px 1fr 44px 65px;padding:4px 2px;border-bottom:1px solid #303740}
-.entry span:nth-child(2){font-family:Consolas,monospace;color:#d7e5f4}
-.entry span:last-child{text-align:right}
+.usage-head{margin:12px 0 7px}
+.usage-head h3{margin:0}
+#usage{display:grid;grid-template-columns:1.35fr 1fr 1fr;border:1px solid #39434b;border-radius:8px;background:#272e34;padding:8px 0;font-variant-numeric:tabular-nums}
+#usage div{display:flex;flex-direction:column;padding:0 12px;overflow-wrap:anywhere}
+#usage div+div{border-left:1px solid #404950;text-align:right}
+#usage b{font-size:16px;line-height:1.4}
+#usage div:first-child b,.entry:not(.columns):not(.error) span:last-child{color:#80e4cb}
+#usageNote:not(:empty){color:#ffca83;font-size:12px;margin-top:4px}
+#history{max-height:196px;overflow:auto;line-height:1.65;margin-top:7px}
+.entry{display:grid;grid-template-columns:51px minmax(56px,1fr) 53px repeat(3,minmax(43px,.52fr));align-items:center;gap:5px;padding:4px 1px;border-bottom:1px solid #303740}
+.entry span{min-width:0;text-align:right;overflow-wrap:anywhere}
+.entry span:nth-child(-n+2){text-align:left}
+.entry span:nth-child(2){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.entry:not(.columns):not(.error) span:nth-child(2){color:#d7e5f4}
+.entry.columns{position:sticky;top:0;background:#202329;color:#96a5b7;font-size:11px}
+.entry span:last-child{font-weight:600}
+@media(max-width:400px){.entry{grid-template-columns:1fr 47px repeat(3,minmax(40px,.6fr));gap:4px}.entry span:first-child{display:none}#usage div{padding:0 7px}}
+@media(max-height:680px){#app{padding-top:11px}#project{margin:5px 0 9px}section{padding:9px 12px}h3{margin:10px 0 6px}p{margin-bottom:6px}.divider,details{margin-top:8px;padding-top:7px}}
 #notice:not(:empty){position:sticky;bottom:0;box-shadow:0 4px 12px #14191e;background:#343c46;color:#a0f4d9;border-radius:6px;padding:9px 12px;overflow-wrap:anywhere}
 .error,#notice.error{color:#ffaca1}
 #warning:not(:empty){margin:0 0 12px;overflow-wrap:anywhere}

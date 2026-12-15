@@ -33,7 +33,16 @@
             </div>
         </details>
     </section>
-    <div class="line"><h3 class="grow">最近操作</h3><label id="activity"></label></div>
+    <div class="line usage-head">
+        <h3 class="grow">最近操作</h3><label id="activity">本次会话</label>
+        <button class="link" data-action="reset-usage" title="清除本次累计与最近操作，不影响场景">清零</button>
+    </div>
+    <div id="usage" title="按 o200k_base 估算桥接请求和返回。仅本机统计，不含对话上下文、推理及其他工具，不代表实际账单。">
+        <div><label>会话 Token 估算</label><b id="totalTokens">—</b></div>
+        <div><label>请求</label><b id="requestTokens">—</b></div>
+        <div><label>返回</label><b id="responseTokens">—</b></div>
+    </div>
+    <div id="usageNote"></div>
     <div id="history"></div>
     <div id="notice" role="status"></div>
 </div>
