@@ -1,0 +1,39 @@
+<div id="app">
+    <header>
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="#183d3b"/>
+            <path d="M7 25v-9m22 9v-9M7 19c6 0 6-9 11-9s5 9 11 9M7 22h22M14 14v8m8-8v8" stroke="#71e1c7" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <div class="grow"><strong>AI 场景桥</strong><small id="version"></small><div id="host">正在连接</div></div>
+        <span id="status">检查中</span>
+    </header>
+    <div id="project"></div>
+    <div id="warning" class="error"></div>
+    <section>
+        <div class="line"><b id="scene">读取场景…</b><span id="dirty"></span><button class="link" data-action="refresh">刷新</button></div>
+        <div class="pair"><label>根节点</label><span id="roots">—</span></div>
+        <div class="pair" id="playable" hidden><label>入口</label><span id="entry"></span><label>失败开关</label><span id="failure"></span></div>
+        <div class="line divider"><span class="grow">访问模式　<b id="mode">—</b></span><button id="toggle" data-action="toggle" disabled>切为只读</button><button data-action="repair">修复连接</button></div>
+    </section>
+    <h3>接入 AI</h3>
+    <section>
+        <p>复制开工指令给 AI。用 find 查参数，diff 看变化，code 查脚本接口。</p>
+        <div class="line buttons">
+            <button class="primary" data-copy="prompt">复制开工指令</button>
+            <button data-copy="command">复制查询命令</button>
+            <button data-copy="selection">复制选中节点</button>
+        </div>
+        <details>
+            <summary>MCP 接入　·　默认精简模式（4 个工具）</summary>
+            <p>需要 Node.js。仅在本工程创建 .codex/config.toml，已有配置请复制 TOML 合并。其他客户端可复制 JSON。移除 --lean 可使用完整工具列表。</p>
+            <div class="line buttons">
+                <button data-action="codex">创建 Codex 配置</button>
+                <button data-copy="toml">复制 TOML</button>
+                <button data-copy="json">复制 JSON</button>
+            </div>
+        </details>
+    </section>
+    <div class="line"><h3 class="grow">最近操作</h3><label id="activity"></label></div>
+    <div id="history"></div>
+    <div id="notice" role="status"></div>
+</div>

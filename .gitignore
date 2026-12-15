@@ -1,0 +1,14 @@
+# 本机配置、连接信息和构建产物
+.codex/
+.env
+.env.*
+ai-scene-bridge.json
+node_modules/
+temp/
+build/
+*.zip
+*.log
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

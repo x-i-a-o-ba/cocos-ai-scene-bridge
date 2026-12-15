@@ -1,0 +1,26 @@
+{
+  "package_version": 2,
+  "version": "2.3.0",
+  "name": "ai-scene-bridge",
+  "title": "AI 场景桥",
+  "description": "随工程启动，支持命令行与 MCP。在工具菜单打开面板，查看场景、连接和操作记录。",
+  "author": "NAME_Project",
+  "editor": ">=3.8.0",
+  "main": "./main.js",
+  "panels": {
+    "default": {
+      "title": "AI 场景桥",
+      "main": "./Panel.js",
+      "size": { "width": 490, "height": 625, "min-width": 355, "min-height": 415 }
+    }
+  },
+  "contributions": {
+    "menu": [{ "path": "工具", "label": "AI 场景桥", "message": "open" }],
+    "messages": {
+      "open": { "methods": ["open"] },
+      "snapshot": { "methods": ["snapshot"] },
+      "control": { "methods": ["control"] },
+      "copy": { "methods": ["copy"] }
+    }
+  }
+}
